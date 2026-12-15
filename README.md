@@ -4,6 +4,8 @@ A local browser car-mesh editor/studio for inspecting and cleaning vehicle
 models. It supports part management, mesh editing (faces, edges, vertices),
 version history, and GLB export.
 
+![Car Model Workbench showing a cleaned-up blue car model with parts list and symmetry controls](screencap.png)
+
 ## Goal: cleaning up generative models
 
 Generative 3D models arrive with rough, messy geometry: loose or overlapping
