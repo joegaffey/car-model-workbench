@@ -7,10 +7,10 @@ const source = join(here, '..', 'node_modules', 'three', 'examples', 'jsm', 'lib
 const target = join(here, '..', 'public', 'draco');
 
 if (!existsSync(source)) {
-  console.warn('[car-model-lab] Draco decoder source not found; Draco models will not load.');
+  console.warn('[car-model-workbench] Draco decoder source not found; Draco models will not load.');
   process.exit(0);
 }
 
 mkdirSync(target, { recursive: true });
 cpSync(source, target, { recursive: true });
-console.log('[car-model-lab] Copied Draco decoder to public/draco.');
+console.log('[car-model-workbench] Copied Draco decoder to public/draco.');

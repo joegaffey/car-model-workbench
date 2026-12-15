@@ -1,7 +1,7 @@
 # Mesh cleanup rules
 
 Geometry, material, and validation rules for vehicle body meshes in the Car
-Model Lab. All work happens in the local browser/Three.js viewer.
+Model Workbench. All work happens in the local browser/Three.js viewer.
 
 ## Coordinate contract
 

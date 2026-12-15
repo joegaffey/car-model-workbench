@@ -1,6 +1,6 @@
-# Car Model Lab — tool-scoped agent instructions
+# Car Model Workbench — agent instructions
 
-This is a local browser car-model studio. It is **not** part of the static
+This is a local browser car-model studio. It is **not** part of a static
 Pages build. It runs against a local Vite plugin model store; it cannot be
 hosted on static Pages.
 
@@ -9,10 +9,11 @@ hosted on static Pages.
 ```bash
 npm run dev -- --host 0.0.0.0 --port 3000
 npx tsc --noEmit
+npm run build
 ```
 
 - Local: `http://localhost:3000/`
-- LAN: `http://192.168.1.32:3000/`
+- `--host 0.0.0.0` is optional and enables LAN access.
 
 The dev server is the only supported way to run the viewer because the model
 store is a Vite plugin (`server/model-store.ts`). A preview or static host has
@@ -55,12 +56,12 @@ detailed workflow and geometry rules.
 - If the shared checkout has other agents' changes, use a separate feature
   worktree for this tool.
 
-## Production handoff
+## Export handoff
 
-1. Download the full scene GLB from the viewer (`onlyVisible: false`).
-2. Put the GLB under `fixtures/cars/`.
-3. Bake it with `asset-compiler` into `.sima`.
-4. Register the result in `web/src/ui/car-selection.ts`.
+1. Save the scene as a new labelled version when persistence is expected.
+2. Download the full-scene GLB from the workbench (`onlyVisible: false`,
+   includes hidden parts) or a read-only specific version GLB.
+3. Host-project baking, registration, and import are external and not included
+   in this repository.
 
-`.sima` is a runtime artefact, not editable source. Static Pages cannot host
-this viewer or its version history.
+Static Pages cannot host this viewer or its version history.

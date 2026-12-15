@@ -1,6 +1,6 @@
 ---
 name: vehicle-mesh-cleanup
-description: Clean, split, mirror, join, and export vehicle body meshes in the Car Model Lab browser viewer. Use for undercarriage selection, bumper halves, centerline seams, profile bridges, material preservation, and GLB export of car models.
+description: Clean, split, mirror, join, and export vehicle body meshes in the Car Model Workbench browser viewer. Use for undercarriage selection, bumper halves, centerline seams, profile bridges, material preservation, and GLB export of car models.
 ---
 
 # Vehicle mesh cleanup
@@ -18,7 +18,7 @@ Use this skill when the task is about:
 - cleaning or separating undercarriage, bumpers, sills, or wheel arches,
 - closing or lofting a profile seam with bridge faces,
 - joining or separating parts while preserving materials,
-- exporting a full vehicle GLB or a per-version GLB for production.
+- exporting a full vehicle GLB or a per-version GLB for handoff.
 
 Detailed viewer/API mechanics: [references/car-viewer-workflow.md](references/car-viewer-workflow.md)
 Geometry, material, and validation rules: [references/mesh-cleanup-rules.md](references/mesh-cleanup-rules.md)
@@ -127,5 +127,6 @@ Work in this order, checking after each step:
 - Per-version GLB download: read-only, does not switch the current version.
 - `.data/` backup: copy the directory; it is the local history and is
   gitignored.
-- Production bake: GLB → `fixtures/cars/` → `asset-compiler` `.sima` → register
-  in `web/src/ui/car-selection.ts`. `.sima` is runtime, not editable source.
+- Export handoff: download the full-scene GLB (`onlyVisible: false`) or a
+  specific version GLB. Host-project baking/import and registration are
+  external and not included in this repository.

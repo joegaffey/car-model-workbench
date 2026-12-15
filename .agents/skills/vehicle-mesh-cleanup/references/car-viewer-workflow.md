@@ -1,6 +1,6 @@
-# Car Model Lab viewer workflow
+# Car Model Workbench viewer workflow
 
-Reference for the local viewer in `tools/car-viewer/`. The model store is a
+Reference for the local viewer at the repository root. The model store is a
 Vite plugin (`server/model-store.ts`); static Pages cannot provide it.
 
 ## Run and typecheck
@@ -11,7 +11,7 @@ npx tsc --noEmit
 ```
 
 - Local: `http://localhost:3000/`
-- LAN: `http://192.168.1.32:3000/`
+- `--host 0.0.0.0` is optional and enables LAN access.
 
 `vite.config.ts` binds the dev and preview servers to `0.0.0.0:3000` with
 `strictPort: true`, and installs `modelStorePlugin()`. Without the plugin there
