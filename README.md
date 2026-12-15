@@ -4,6 +4,34 @@ A local browser car-mesh editor/studio for inspecting and cleaning vehicle
 models. It supports part management, mesh editing (faces, edges, vertices),
 version history, and GLB export.
 
+## Goal: cleaning up generative models
+
+Generative 3D models arrive with rough, messy geometry: loose or overlapping
+parts, bad topology, open seams, and inconsistent scale or placement. The
+workbench exists to turn those raw generative outputs into clean, editable,
+production-ready car meshes. It provides the targeted tools needed for that
+cleanup — separating and joining parts, mirroring halves across the centerline,
+filling holes, bridging profile boundaries, and fixing normals — while
+preserving part names, materials, and transforms.
+
+## Human–agent interaction paradigm
+
+This is a shared workspace between a human and an AI agent, not a one-shot
+pipeline:
+
+- The **human** directs the work, inspects the model in the browser viewer,
+  makes judgment calls on shape and art direction, and decides what to save.
+- The **agent** performs mesh operations, records measurements and validation
+  checks, and previews destructive edits before committing them.
+- Both share the same local version history in `.data/`. Because the human and
+  agent can act at any time, the agent checks `GET /api/model` before and after
+  work and saves a new labelled version rather than overwriting existing ones.
+- Every persistent change is explicit and reversible: previews are read-only,
+  and downloads never switch the current version or save anything.
+
+The UI and the agent instructions in `AGENTS.md` encode this contract so either
+side can pick up the work without losing state.
+
 ## Requirements and setup
 
 Requires Node.js and npm. From the repository root:
