@@ -204,8 +204,12 @@ export const HELP_SECTIONS: HelpSection[] = [
         text: 'Draw every triangle edge of the visible parts over the model, including while the solid is hidden. Keyboard: W.',
       },
       {
+        term: 'Show normals',
+        text: 'Draw each vertex normal as a short line pointing away from the surface. Useful for checking flipped or inconsistent shading. Keyboard: N.',
+      },
+      {
         term: 'Front surface only',
-        text: 'When on (default), the wireframe overlay is depth-tested against the solid so only front-facing, visible edges show. Turn it off for an X-ray overlay that draws every edge through the model.',
+        text: 'When on (default), the wireframe and normals overlays are depth-tested against the solid so only front-facing, visible lines show. Turn it off for an X-ray view that draws every line through the model.',
       },
       { term: 'Auto-rotate', text: 'Slowly orbit the camera around the model.' },
       { term: 'Ground grid', text: 'Show the ground grid; it scales with the model.' },
@@ -221,6 +225,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     entries: [
       { term: 'F', text: 'Frame the selection, the active part, or the whole model.' },
       { term: 'W', text: 'Toggle the wireframe overlay.' },
+      { term: 'N', text: 'Toggle the normals overlay.' },
       { term: 'Ctrl / Cmd + Z', text: 'Undo the last part transform.' },
       { term: 'Orbit', text: 'Drag with the left mouse button.' },
       { term: 'Zoom', text: 'Scroll the wheel; zoom follows the cursor.' },

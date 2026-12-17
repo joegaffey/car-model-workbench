@@ -30,6 +30,7 @@ const statTriangles = byId<HTMLElement>('stat-triangles');
 const statMaterials = byId<HTMLElement>('stat-materials');
 const statSize = byId<HTMLElement>('stat-size');
 const toggleWireframe = byId<HTMLInputElement>('toggle-wireframe');
+const toggleNormals = byId<HTMLInputElement>('toggle-normals');
 const toggleFrontSurface = byId<HTMLInputElement>('toggle-front-surface');
 const toggleSolid = byId<HTMLInputElement>('toggle-solid');
 const toggleAutorotate = byId<HTMLInputElement>('toggle-autorotate');
@@ -448,6 +449,10 @@ const wireframeLayer = new THREE.Group();
 wireframeLayer.name = 'wireframe-overlay';
 scene.add(wireframeLayer);
 const wireframeEntries = new Map<string, { part: PartEntry; lines: THREE.LineSegments }>();
+const normalsLayer = new THREE.Group();
+normalsLayer.name = 'normals-overlay';
+scene.add(normalsLayer);
+const normalEntries = new Map<string, { part: PartEntry; lines: THREE.LineSegments }>();
 const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2();
 let pointerDownAt: { x: number; y: number } | null = null;
@@ -523,6 +528,7 @@ transformControls.addEventListener('objectChange', () => {
   if (part) part.mesh.updateWorldMatrix(true, false);
   updateSelectionOverlay();
   syncWireframeOverlay();
+  syncNormalsOverlay();
 });
 
 /* ------------------------------------------------------------------ */
@@ -680,6 +686,7 @@ function soloActivePart(): void {
   renderParts();
   updateSelectionOverlay();
   syncWireframeOverlay();
+  syncNormalsOverlay();
   partsStatus.textContent = `Solo: showing ${part.name}.`;
   showToast(`Solo: ${part.name}.`);
 }
@@ -690,6 +697,7 @@ function showAllParts(): void {
   renderParts();
   updateSelectionOverlay();
   syncWireframeOverlay();
+  syncNormalsOverlay();
   partsStatus.textContent = 'Showing all parts.';
   showToast('Showing all parts.');
 }
@@ -725,6 +733,7 @@ function undoTransform(): void {
   syncTransformGizmo();
   updateSelectionOverlay();
   syncWireframeOverlay();
+  syncNormalsOverlay();
   partsStatus.textContent = 'Undid last transform.';
   showToast('Undid the last transform.');
 }
@@ -754,6 +763,7 @@ function ensurePartOriginAtCenter(part: PartEntry): void {
   partBoxCache = null;
   updateSelectionOverlay();
   rebuildWireframePart(part);
+  rebuildNormalsPart(part);
 }
 
 function vertexMoveSelection(): { part: PartEntry; indices: number[] } | null {
@@ -830,6 +840,7 @@ function applyVertexMove(): void {
   partBoxCache = null;
   updateSelectionOverlay();
   rebuildWireframePart(part);
+  rebuildNormalsPart(part);
 }
 
 function endVertexMoveDrag(): void {
@@ -955,6 +966,7 @@ function layout(frame = true): void {
   renderStats();
   updateBoundsHelper(box);
   syncWireframeOverlay();
+  syncNormalsOverlay();
   if (frame) frameModel();
 }
 
@@ -1035,6 +1047,7 @@ function rebuildWireframeOverlay(): void {
   }
 
   syncWireframeOverlay();
+  syncNormalsOverlay();
 }
 
 function rebuildWireframePart(part: PartEntry): void {
@@ -1067,10 +1080,129 @@ function applyWireframe(): void {
   }
 }
 
+function disposeNormalsOverlay(): void {
+  for (const child of [...normalsLayer.children]) {
+    normalsLayer.remove(child);
+    const lines = child as THREE.LineSegments;
+    lines.geometry?.dispose();
+    disposeMaterial(lines.material);
+  }
+  normalEntries.clear();
+}
+
+function syncNormalsOverlay(): void {
+  normalsLayer.visible = toggleNormals.checked;
+
+  for (const entry of normalEntries.values()) {
+    const { part, lines } = entry;
+    part.mesh.updateWorldMatrix(true, false);
+    lines.matrix.copy(part.mesh.matrixWorld);
+    lines.matrixWorldNeedsUpdate = true;
+    lines.visible = part.mesh.visible;
+  }
+}
+
+function normalLineLength(part: PartEntry): number {
+  let worldLength = 0.05;
+  if (currentBox) {
+    const size = currentBox.getSize(new THREE.Vector3());
+    worldLength = Math.max(size.x, size.y, size.z) * 0.025;
+  }
+  const scale = part.mesh.getWorldScale(new THREE.Vector3());
+  const maxScale = Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
+  return Math.max(worldLength, 1e-5) / Math.max(maxScale, 1e-5);
+}
+
+function createNormalLines(part: PartEntry): THREE.LineSegments {
+  const geometry = part.mesh.geometry;
+  if (!geometry.attributes.normal) geometry.computeVertexNormals();
+  const position = geometry.attributes.position;
+  const normal = geometry.attributes.normal;
+  const count = Math.min(position?.count ?? 0, normal?.count ?? 0);
+  const positions = new Float32Array(count * 6);
+  const length = normalLineLength(part);
+
+  for (let i = 0; i < count; i += 1) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const z = position.getZ(i);
+    const base = i * 6;
+    positions[base] = x;
+    positions[base + 1] = y;
+    positions[base + 2] = z;
+    positions[base + 3] = x + normal.getX(i) * length;
+    positions[base + 4] = y + normal.getY(i) * length;
+    positions[base + 5] = z + normal.getZ(i) * length;
+  }
+
+  const lineGeometry = new THREE.BufferGeometry();
+  lineGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.LineBasicMaterial({
+    color: 0xffb347,
+    transparent: true,
+    opacity: 0.9,
+    depthTest: toggleFrontSurface.checked,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const lines = new THREE.LineSegments(lineGeometry, material);
+  lines.name = `normals-${part.name}`;
+  lines.matrixAutoUpdate = false;
+  lines.frustumCulled = false;
+  lines.renderOrder = 11;
+  return lines;
+}
+
+function rebuildNormalsOverlay(): void {
+  disposeNormalsOverlay();
+
+  if (currentRoot) {
+    for (const part of parts) {
+      const lines = createNormalLines(part);
+      normalsLayer.add(lines);
+      normalEntries.set(part.id, { part, lines });
+    }
+  }
+
+  syncNormalsOverlay();
+}
+
+function rebuildNormalsPart(part: PartEntry): void {
+  const existing = normalEntries.get(part.id);
+  if (existing) {
+    normalsLayer.remove(existing.lines);
+    existing.lines.geometry.dispose();
+    disposeMaterial(existing.lines.material);
+    normalEntries.delete(part.id);
+  }
+
+  if (!toggleNormals.checked || !currentRoot) return;
+
+  const lines = createNormalLines(part);
+  normalsLayer.add(lines);
+  normalEntries.set(part.id, { part, lines });
+  part.mesh.updateWorldMatrix(true, false);
+  lines.matrix.copy(part.mesh.matrixWorld);
+  lines.matrixWorldNeedsUpdate = true;
+  lines.visible = part.mesh.visible;
+  normalsLayer.visible = true;
+}
+
+function applyNormals(): void {
+  if (toggleNormals.checked) {
+    rebuildNormalsOverlay();
+  } else {
+    disposeNormalsOverlay();
+    normalsLayer.visible = false;
+  }
+}
+
 function applyWireframeDepth(): void {
   const depthTest = toggleFrontSurface.checked;
-  for (const { lines } of wireframeEntries.values()) {
-    const materials = Array.isArray(lines.material) ? lines.material : [lines.material];
+  for (const entry of [...wireframeEntries.values(), ...normalEntries.values()]) {
+    const materials = Array.isArray(entry.lines.material)
+      ? entry.lines.material
+      : [entry.lines.material];
     for (const material of materials) {
       material.depthTest = depthTest;
     }
@@ -2530,6 +2662,7 @@ function completeMirror(): void {
   for (const part of parts) part.mesh.visible = true;
   renderParts();
   syncWireframeOverlay();
+  syncNormalsOverlay();
   partsStatus.textContent = `Mirrored ${formatCount(mirrored)} ${
     side === '+x' ? '+X' : '-X'
   } part${mirrored === 1 ? '' : 's'} to the other side. Save a scene version to keep it.`;
@@ -2614,6 +2747,12 @@ function rebuildParts(): void {
     disposeWireframeOverlay();
     wireframeLayer.visible = false;
   }
+  if (toggleNormals.checked) {
+    rebuildNormalsOverlay();
+  } else {
+    disposeNormalsOverlay();
+    normalsLayer.visible = false;
+  }
 }
 
 function renderParts(): void {
@@ -2633,6 +2772,7 @@ function renderParts(): void {
       part.mesh.visible = visibility.checked;
       updateSelectionOverlay();
       syncWireframeOverlay();
+      syncNormalsOverlay();
     });
 
     const color = document.createElement('input');
@@ -4954,6 +5094,8 @@ downloadSceneButton.addEventListener('click', downloadScene);
 
 toggleWireframe.addEventListener('change', applyWireframe);
 
+toggleNormals.addEventListener('change', applyNormals);
+
 toggleFrontSurface.addEventListener('change', applyWireframeDepth);
 
 toggleSolid.addEventListener('change', () => {
@@ -5058,6 +5200,10 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     toggleWireframe.checked = !toggleWireframe.checked;
     applyWireframe();
+  } else if (event.key.toLowerCase() === 'n') {
+    event.preventDefault();
+    toggleNormals.checked = !toggleNormals.checked;
+    applyNormals();
   }
 });
 

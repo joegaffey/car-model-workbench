@@ -635,11 +635,20 @@
         </label>
         <label class="toggle">
           <input
+            id="toggle-normals"
+            type="checkbox"
+            title="Draw vertex normals as lines pointing away from the surface (N)"
+            aria-label="Show normals"
+          />
+          Show normals
+        </label>
+        <label class="toggle">
+          <input
             id="toggle-front-surface"
             type="checkbox"
             checked
-            title="Depth-test the wireframe against the solid so only front-facing edges show"
-            aria-label="Front surface only wireframe"
+            title="Depth-test the wireframe and normals against the solid so only front-facing lines show"
+            aria-label="Front surface only overlays"
           />
           Front surface only
         </label>
@@ -699,7 +708,7 @@
       <p id="parts-status" class="hint status-item">Separate a selection to create a part.</p>
       <p class="footer-hint">
         Drag to orbit · Scroll to zoom · Right-drag to pan · <kbd>F</kbd> frame · <kbd>W</kbd>
-        wireframe overlay · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>?</kbd> help
+        wireframe · <kbd>N</kbd> normals · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>?</kbd> help
       </p>
     </footer>
 
